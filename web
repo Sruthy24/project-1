@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SwasthSathi - Your AI Health Companion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .pulse-ring {
+            animation: pulse-ring 1.25s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(.33); }
+            80%, 100% { transform: scale(1); opacity: 0; }
+        }
+        .chat-bubble {
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .voice-wave {
+            animation: wave 1s ease-in-out infinite alternate;
+        }
+        @keyframes wave {
+            0% { transform: scaleY(1); }
+            100% { transform: scaleY(1.5); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-heartbeat text-white"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-gray-800">SwasthSathi</h1>
+                    <span class="text-sm text-gray-500">स्वास्थ्य साथी</span>
+                </div>
+                <div class="flex space-x-4">
+                    <button onclick="showView('home')" class="nav-btn bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                        <i class="fas fa-home mr-2"></i>Home
+                    </button>
+                    <button onclick="showView('health')" class="nav-btn bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition-colors">
+                        <i class="fas fa-heart mr-2"></i>Health
+                    </button>
+                    <button onclick="showView('companion')" class="nav-btn bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition-colors">
+                        <i class="fas fa-users mr-2"></i>Companion
+                    </button>
+                    <button onclick="showView('family')" class="nav-btn bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition-colors">
+                        <i class="fas fa-phone mr-2"></i>Family
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-6xl mx-auto p-6">
+        <!-- Voice Interface -->
+        <div class="bg-white rounded-2xl shadow-lg p-8 mb-6">
+            <div class="flex flex-col items-center space-y-6">
+                <div class="relative">
+                    <button id="voiceBtn" onclick="toggleVoice()" 
+                            class="w-32 h-32 bg-blue-500 hover:bg-blue-600 rounded-full flex items-center justify-center text-white text-4xl transition-all duration-300 shadow-lg">
+                        <i id="voiceIcon" class="fas fa-microphone"></i>
+                    </button>
+                    <div id="pulseRing" class="absolute inset-0 rounded-full border-4 border-blue-400 opacity-75 pulse-ring hidden"></div>
+                </div>
+                
+                <div class="text-center">
+                    <h2 id="voiceStatus" class="text-2xl font-bold text-gray-800 mb-2">Press to speak</h2>
+                    <p class="text-lg text-gray-600">Say "Emergency", "Medicine", "Health check", or "Story"</p>
+                    <div id="transcription" class="mt-4 text-lg text-blue-600 min-h-[2rem]"></div>
+                </div>
+
+                <!-- Voice Waves Animation -->
+                <div id="voiceWaves" class="hidden flex space-x-1">
+                    <div class="w-2 h-8 bg-blue-400 voice-wave" style="animation-delay: 0s;"></div>
+                    <div class="w-2 h-12 bg-blue-500 voice-wave" style="animation-delay: 0.1s;"></div>
+                    <div class="w-2 h-6 bg-blue-400 voice-wave" style="animation-delay: 0.2s;"></div>
+                    <div class="w-2 h-10 bg-blue-500 voice-wave" style="animation-delay: 0.3s;"></div>
+                    <div class="w-2 h-8 bg-blue-400 voice-wave" style="animation-delay: 0.4s;"></div>
+                </div>
+
+                <button onclick="triggerEmergency()" 
+                        class="bg-red-600 hover:bg-red-700 text-white px-12 py-4 rounded-xl text-2xl font-bold transition-colors shadow-lg">
+                    <i class="fas fa-exclamation-triangle mr-3"></i>EMERGENCY
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content Views -->
+        <div class="bg-white rounded-2xl shadow-lg p-8">
+            <!-- Home View -->
+            <div id="homeView" class="view-content">
+                <div class="text-center space-y-8">
+                    <div class="bg-gradient-to-r from-blue-50 to-purple-50 p-8 rounded-2xl">
+                        <h2 class="text-4xl font-bold text-blue-800 mb-4">नमस्ते! Welcome!</h2>
+                        <p class="text-xl text-blue-600 mb-6">Your AI Health Companion for Independent Living</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
+                            <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition-shadow cursor-pointer" onclick="simulateVoiceCommand('medicine')">
+                                <i class="fas fa-pills text-3xl text-green-500 mb-3"></i>
+                                <h3 class="text-lg font-semibold text-gray-800">Medicine Reminder</h3>
+                                <p class="text-sm text-gray-600 mt-2">Track your daily medications</p>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition-shadow cursor-pointer" onclick="simulateVoiceCommand('health')">
+                                <i class="fas fa-heartbeat text-3xl text-red-500 mb-3"></i>
+                                <h3 class="text-lg font-semibold text-gray-800">Health Monitor</h3>
+                                <p class="text-sm text-gray-600 mt-2">Check your vital signs</p>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition-shadow cursor-pointer" onclick="simulateVoiceCommand('story')">
+                                <i class="fas fa-book text-3xl text-purple-500 mb-3"></i>
+                                <h3 class="text-lg font-semibold text-gray-800">Daily Companion</h3>
+                                <p class="text-sm text-gray-600 mt-2">Stories and conversations</p>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition-shadow cursor-pointer" onclick="simulateVoiceCommand('family')">
+                                <i class="fas fa-phone text-3xl text-blue-500 mb-3"></i>
+                                <h3 class="text-lg font-semibold text-gray-800">Family Connect</h3>
+                                <p class="text-sm text-gray-600 mt-2">Stay connected with loved ones</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Language Support -->
+                    <div class="bg-yellow-50 p-6 rounded-xl">
+                        <h3 class="text-xl font-semibold text-yellow-800 mb-4">Multi-Language Support</h3>
+                        <div class="flex flex-wrap justify-center gap-4">
+                            <button onclick="setLanguage('en-US')" class="language-btn bg-yellow-500 text-white px-4 py-2 rounded-lg">English</button>
+                            <button onclick="setLanguage('hi-IN')" class="language-btn bg-yellow-500 text-white px-4 py-2 rounded-lg">हिंदी</button>
+                            <button onclick="setLanguage('ta-IN')" class="language-btn bg-yellow-500 text-white px-4 py-2 rounded-lg">தமிழ்</button>
+                            <button onclick="setLanguage('te-IN')" class="language-btn bg-yellow-500 text-white px-4 py-2 rounded-lg">తెలుగు</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Health View -->
+            <div id="healthView" class="view-content hidden">
+                <div class="space-y-6">
+                    <div class="bg-green-50 p-6 rounded-2xl">
+                        <h3 class="text-2xl font-bold text-green-800 mb-6 flex items-center">
+                            <i class="fas fa-heart mr-3"></i>Your Health Today
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="bg-white p-6 rounded-xl shadow-md">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-2">Blood Pressure</h4>
+                                <p class="text-3xl text-green-600 font-bold" id="bpReading">120/80</p>
+                                <p class="text-sm text-gray-500 mt-2">Last checked: Today</p>
+                                <button onclick="updateVitals('bp')" class="mt-3 bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600">Update</button>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-md">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-2">Blood Sugar</h4>
+                                <p class="text-3xl text-blue-600 font-bold" id="sugarReading">100 mg/dL</p>
+                                <p class="text-sm text-gray-500 mt-2">Normal range</p>
+                                <button onclick="updateVitals('sugar')" class="mt-3 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">Update</button>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-md">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-2">Heart Rate</h4>
+                                <p class="text-3xl text-red-600 font-bold" id="heartRate">72 bpm</p>
+                                <p class="text-sm text-gray-500 mt-2">Resting rate</p>
+                                <button onclick="updateVitals('heart')" class="mt-3 bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600">Update</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Medications -->
+                    <div class="bg-blue-50 p-6 rounded-2xl">
+                        <h3 class="text-2xl font-bold text-blue-800 mb-6 flex items-center">
+                            <i class="fas fa-pills mr-3"></i>Today's Medicines
+                        </h3>
+                        <div id="medicationList" class="space-y-4">
+                            <!-- Medications will be populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Health Chart -->
+                    <div class="bg-purple-50 p-6 rounded-2xl">
+                        <h3 class="text-2xl font-bold text-purple-800 mb-6">Health Trends</h3>
+                        <div class="bg-white p-4 rounded-xl">
+                            <canvas id="healthChart" width="400" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Companion View -->
+            <div id="companionView" class="view-content hidden">
+                <div class="space-y-6">
+                    <div class="bg-purple-50 p-6 rounded-2xl">
+                        <h3 class="text-2xl font-bold text-purple-800 mb-6 flex items-center">
+                            <i class="fas fa-users mr-3"></i>Your Daily Companion
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition-shadow">
+                                <i class="fas fa-book-open text-4xl text-purple-500 mb-4"></i>
+                                <h4 class="text-xl font-semibold text-gray-800 mb-3">Daily Stories</h4>
+                                <p class="text-gray-600 mb-4">Listen to inspiring stories and tales</p>
+                                <button onclick="playStory()" class="w-full bg-purple-500 text-white py-3 rounded-lg hover:bg-purple-600">
+                                    <i class="fas fa-play mr-2"></i>Tell me a story
+                                </button>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition-shadow">
+                                <i class="fas fa-brain text-4xl text-green-500 mb-4"></i>
+                                <h4 class="text-xl font-semibold text-gray-800 mb-3">Memory Games</h4>
+                                <p class="text-gray-600 mb-4">Exercise your mind with fun activities</p>
+                                <button onclick="startMemoryGame()" class="w-full bg-green-500 text-white py-3 rounded-lg hover:bg-green-600">
+                                    <i class="fas fa-gamepad mr-2"></i>Start Game
+                                </button>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition-shadow">
+                                <i class="fas fa-comments text-4xl text-blue-500 mb-4"></i>
+                                <h4 class="text-xl font-semibold text-gray-800 mb-3">Daily Chat</h4>
+                                <p class="text-gray-600 mb-4">Have a conversation about your day</p>
+                                <button onclick="startChat()" class="w-full bg-blue-500 text-white py-3 rounded-lg hover:bg-blue-600">
+                                    <i class="fas fa-microphone mr-2"></i>Let's chat
+                                </button>
+                            </div>
+                            <div class="bg-white p-6 rounded-xl shadow-md hover:shadow-lg transition-shadow">
+                                <i class="fas fa-music text-4xl text-yellow-500 mb-4"></i>
+                                <h4 class="text-xl font-semibold text-gray-800 mb-3">Relaxation</h4>
+                                <p class="text-gray-600 mb-4">Calming music and breathing exercises</p>
+                                <button onclick="startRelaxation()" class="w-full bg-yellow-500 text-white py-3 rounded-lg hover:bg-yellow-600">
+                                    <i class="fas fa-leaf mr-2"></i>Relax now
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Activity Suggestions -->
+                    <div class="bg-green-50 p-6 rounded-2xl">
+                        <h3 class="text-xl font-semibold text-green-800 mb-4">Today's Activities</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between bg-white p-4 rounded-lg">
+                                <span class="text-gray-800">Morning walk (15 minutes)</span>
+                                <button class="bg-green-500 text-white px-4 py-2 rounded-lg">Done</button>
+                            </div>
+                            <div class="flex items-center justify-between bg-white p-4 rounded-lg">
+                                <span class="text-gray-800">Breathing exercise</span>
+                                <button class="bg-green-500 text-white px-4 py-2 rounded-lg">Start</button>
+                            </div>
+                            <div class="flex items-center justify-between bg-white p-4 rounded-lg">
+                                <span class="text-gray-800">Call a family member</span>
+                                <button class="bg-green-500 text-white px-4 py-2 rounded-lg">Call</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Family View -->
+            <div id="familyView" class="view-content hidden">
+                <div class="space-y-6">
+                    <div class="bg-yellow-50 p-6 rounded-2xl">
+                        <h3 class="text-2xl font-bold text-yellow-800 mb-6 flex items-center">
+                            <i class="fas fa-phone mr-3"></i>Family Connect
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-white p-6 rounded-xl shadow-md">
+                                <div class="flex items-center mb-4">
+                                    <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mr-4">
+                                        <i class="fas fa-user text-2xl text-blue-600"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-lg font-semibold">Ravi Kumar</h4>
+                                        <p class="text-gray-600">Son</p>
+                                        <div class="flex items-center mt-1">
+                                            <div class="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+                                            <span class="text-sm text-green-600">Online</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button onclick="callFamily('Ravi')" class="flex-1 bg-green-500 text-white py-2 rounded-lg hover:bg-green-600">
+                                        <i class="fas fa-phone mr-2"></i>Call
+                                    </button>
+                                    <button onclick="messageFamily('Ravi')" class="flex-1 bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600">
+                                        <i class="fas fa-message mr-2"></i>Message
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="bg-white p-6 rounded-xl shadow-md">
+                                <div class="flex items-center mb-4">
+                                    <div class="w-16 h-16 bg-pink-100 rounded-full flex items-center justify-center mr-4">
+                                        <i class="fas fa-user text-2xl text-pink-600"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-lg font-semibold">Priya Sharma</h4>
+                                        <p class="text-gray-600">Daughter</p>
+                                        <div class="flex items-center mt-1">
+                                            <div class="w-2 h-2 bg-yellow-500 rounded-full mr-2"></div>
+                                            <span class="text-sm text-yellow-600">Busy</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button onclick="callFamily('Priya')" class="flex-1 bg-green-500 text-white py-2 rounded-lg hover:bg-green-600">
+                                        <i class="fas fa-phone mr-2"></i>Call
+                                    </button>
+                                    <button onclick="messageFamily('Priya')" class="flex-1 bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600">
+                                        <i class="fas fa-message mr-2"></i>Message
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Health Share -->
+                    <div class="bg-green-50 p-6 rounded-2xl">
+                        <h3 class="text-xl font-semibold text-green-800 mb-4">Share Health Update</h3>
+                        <div class="bg-white p-4 rounded-lg">
+                            <p class="text-gray-700 mb-4">Send today's health summary to your family:</p>
+                            <div class="bg-gray-50 p-4 rounded-lg mb-4">
+                                <p class="text-sm text-gray-600">
+                                    ✅ All medicines taken on time<br>
+                                    ❤️ Blood pressure: 120/80 (Normal)<br>
+                                    🩺 Blood sugar: 100 mg/dL (Good)<br>
+                                    😊 Feeling well today
+                                </p>
+                            </div>
+                            <button onclick="shareHealthUpdate()" class="w-full bg-green-500 text-white py-3 rounded-lg hover:bg-green-600">
+                                <i class="fas fa-share mr-2"></i>Send Health Update
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Emergency Contacts -->
+                    <div class="bg-red-50 p-6 rounded-2xl">
+                        <h3 class="text-xl font-semibold text-red-800 mb-4">Emergency Contacts</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between bg-white p-4 rounded-lg">
+                                <div class="flex items-center">
+                                    <i class="fas fa-ambulance text-red-500 mr-3"></i>
+                                    <span class="font-semibold">Emergency Services</span>
+                                </div>
+                                <span class="text-red-600 font-bold">108</span>
+                            </div>
+                            <div class="flex items-center justify-between bg-white p-4 rounded-lg">
+                                <div class="flex items-center">
+                                    <i class="fas fa-hospital text-blue-500 mr-3"></i>
+                                    <span class="font-semibold">Nearby Hospital</span>
+                                </div>
+                                <span class="text-blue-600">+91-xxx-xxx-xxxx</span>
+                            </div>
+                            <div class="flex items-center justify-between bg-white p-4 rounded-lg">
+                                <div class="flex items-center">
+                                    <i class="fas fa-user-md text-green-500 mr-3"></i>
+                                    <span class="font-semibold">Family Doctor</span>
+                                </div>
+                                <span class="text-green-600">Dr. Sharma</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Emergency Alert View -->
+            <div id="emergencyView" class="view-content hidden">
+                <div class="space-y-6">
+                    <div class="bg-red-50 p-8 rounded-2xl border-4 border-red-300 text-center">
+                        <div class="animate-pulse">
+                            <i class="fas fa-exclamation-triangle text-6xl text-red-600 mb-4"></i>
+                            <h3 class="text-3xl font-bold text-red-800 mb-4">EMERGENCY ACTIVATED</h3>
+                        </div>
+                        <div class="space-y-4 text-left max-w-md mx-auto">
+                            <div class="flex items-center bg-white p-4 rounded-lg">
+                                <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                                <span class="text-gray-800">Emergency services contacted (108)</span>
+                            </div>
+                            <div class="flex items-center bg-white p-4 rounded-lg">
+                                <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                                <span class="text-gray-800">Family members notified</span>
+                            </div>
+                            <div class="flex items-center bg-white p-4 rounded-lg">
+                                <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                                <span class="text-gray-800">Location shared with caregivers</span>
+                            </div>
+                            <div class="flex items-center bg-white p-4 rounded-lg">
+                                <i class="fas fa-check-circle text-green-500 mr-3"></i>
+                                <span class="text-gray-800">Nearby hospital alerted</span>
+                            </div>
+                        </div>
+                        <div class="mt-6 p-4 bg-green-100 rounded-lg">
+                            <p class="text-lg text-green-800 font-semibold">Help is on the way. Please stay calm.</p>
+                            <p class="text-sm text-green-700 mt-2">Expected arrival: 8-12 minutes</p>
+                        </div>
+                        <button onclick="cancelEmergency()" class="mt-4 bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600">
+                            Cancel Emergency
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Conversation History -->
+        <div id="conversationHistory" class="bg-white rounded-2xl shadow-lg p-6 mt-6 hidden">
+            <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-comments mr-3"></i>Recent Conversations
+            </h3>
+            <div id="conversationList" class="space-y-3 max-h-60 overflow-y-auto">
+                <!-- Conversations will be added dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let isListening = false;
+        let recognition = null;
+        let synthesis = null;
+        let currentLanguage = 'en-US';
+        let conversation = [];
+        let medications = [
+            { name: 'Blood Pressure Medicine', time: '8:00 AM', taken: true },
+            { name: 'Diabetes Medicine', time: '2:00 PM', taken: false },
+            { name: 'Vitamin D', time: '6:00 PM', taken: false }
+        ];
+
+        // Initialize speech recognition and synthesis
+        function initializeSpeech() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                recognition.lang = currentLanguage;
+                
+                recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript;
+                    document.getElementById('transcription').textContent = `"${transcript}"`;
+                    handleVoiceCommand(transcript);
+                };
+                
+                recognition.onend = function() {
+                    stopListening();
+                };
+
+                recognition.onerror = function(event) {
+                    console.log('Speech recognition error:', event.error);
+                    speak('Sorry, I could not understand. Please try again.');
+                    stopListening();
+                };
+            } else {
+                console.log('Speech recognition not supported');
+                speak('Voice recognition is not supported in this browser. Please use Chrome or Edge.');
+            }
+            
+            synthesis = window.speechSynthesis;
+        }
+
+        // Speech synthesis function
+        function speak(text) {
+            if (synthesis) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.8;
+                utterance.volume = 0.9;
+                utterance.lang = currentLanguage;
+                synthesis.speak(utterance);
+            }
+        }
+
+        // Toggle voice recognition
+        function toggleVoice() {
+            if (isListening) {
+                stopListening();
+            } else {
+                startListening();
+            }
+        }
+
+        function startListening() {
+            if (recognition && !isListening) {
+                isListening = true;
+                document.getElementById('voiceIcon').className = 'fas fa-
