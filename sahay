@@ -1,0 +1,340 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Mic, MicOff, Phone, Heart, Pill, Users, Volume2, AlertTriangle, Calendar, Activity } from 'lucide-react';
+
+const ElderlyAssistant = () => {
+  const [isListening, setIsListening] = useState(false);
+  const [currentMessage, setCurrentMessage] = useState('');
+  const [conversation, setConversation] = useState([]);
+  const [currentView, setCurrentView] = useState('home');
+  const [vitals, setVitals] = useState({ bp: '120/80', sugar: '100', lastChecked: new Date().toLocaleDateString() });
+  const [medications, setMedications] = useState([
+    { name: 'Blood Pressure Medicine', time: '8:00 AM', taken: true },
+    { name: 'Diabetes Medicine', time: '2:00 PM', taken: false },
+    { name: 'Vitamin D', time: '6:00 PM', taken: false }
+  ]);
+  const [isEmergency, setIsEmergency] = useState(false);
+  const recognition = useRef(null);
+  const synthesis = useRef(null);
+
+  // Initialize speech recognition and synthesis
+  useEffect(() => {
+    if ('webkitSpeechRecognition' in window) {
+      recognition.current = new window.webkitSpeechRecognition();
+      recognition.current.continuous = false;
+      recognition.current.interimResults = false;
+      recognition.current.lang = 'en-US'; // Can be changed to hi-IN, ta-IN, etc.
+      
+      recognition.current.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        handleVoiceCommand(transcript);
+        setCurrentMessage(transcript);
+      };
+      
+      recognition.current.onend = () => {
+        setIsListening(false);
+      };
+    }
+    
+    synthesis.current = window.speechSynthesis;
+  }, []);
+
+  const speak = (text) => {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.8; // Slower speech for elderly
+    utterance.volume = 0.9;
+    utterance.lang = 'en-US'; // Can be changed to local language
+    synthesis.current.speak(utterance);
+  };
+
+  const startListening = () => {
+    if (recognition.current && !isListening) {
+      setIsListening(true);
+      recognition.current.start();
+    }
+  };
+
+  const stopListening = () => {
+    if (recognition.current && isListening) {
+      recognition.current.stop();
+      setIsListening(false);
+    }
+  };
+
+  const handleVoiceCommand = (command) => {
+    const lowerCommand = command.toLowerCase();
+    let response = '';
+
+    if (lowerCommand.includes('emergency') || lowerCommand.includes('help') || lowerCommand.includes('sos')) {
+      setIsEmergency(true);
+      response = 'Emergency alert activated. Calling your family and nearby caregivers now. Help is on the way.';
+      setCurrentView('emergency');
+    } else if (lowerCommand.includes('medicine') || lowerCommand.includes('medication') || lowerCommand.includes('pills')) {
+      response = 'Let me check your medications. You have taken your morning blood pressure medicine. You still need to take your diabetes medicine at 2 PM and Vitamin D at 6 PM.';
+      setCurrentView('health');
+    } else if (lowerCommand.includes('blood pressure') || lowerCommand.includes('sugar') || lowerCommand.includes('vitals')) {
+      response = `Your last recorded blood pressure was ${vitals.bp} and blood sugar was ${vitals.sugar} on ${vitals.lastChecked}. Would you like to record new readings?`;
+      setCurrentView('health');
+    } else if (lowerCommand.includes('story') || lowerCommand.includes('tale')) {
+      response = 'Here is a story for you. Once upon a time, in a beautiful village, there lived a wise old farmer who knew the secret of happiness...';
+      setCurrentView('companion');
+    } else if (lowerCommand.includes('game') || lowerCommand.includes('memory')) {
+      response = 'Let us play a memory game. I will say three words, and you repeat them back to me. Ready? Apple, River, Bicycle.';
+      setCurrentView('companion');
+    } else if (lowerCommand.includes('family') || lowerCommand.includes('call')) {
+      response = 'Would you like me to call your family members or send them a message about how you are doing?';
+      setCurrentView('family');
+    } else {
+      response = 'I am here to help you. You can ask me about your medicines, health, tell me emergency, ask for a story, or play memory games. What would you like to do?';
+    }
+
+    const newEntry = {
+      user: command,
+      assistant: response,
+      timestamp: new Date().toLocaleTimeString()
+    };
+
+    setConversation(prev => [...prev, newEntry]);
+    speak(response);
+  };
+
+  const handleEmergency = () => {
+    setIsEmergency(true);
+    setCurrentView('emergency');
+    speak('Emergency services have been contacted. Your family has been notified. Stay calm, help is coming.');
+  };
+
+  const markMedicationTaken = (index) => {
+    setMedications(prev => 
+      prev.map((med, i) => i === index ? { ...med, taken: true } : med)
+    );
+    speak('Medication marked as taken. Well done!');
+  };
+
+  const renderHome = () => (
+    <div className="text-center space-y-8">
+      <div className="bg-blue-50 p-6 rounded-2xl">
+        <h2 className="text-3xl font-bold text-blue-800 mb-4">नमस्ते! Hello!</h2>
+        <p className="text-xl text-blue-600 mb-4">I am your health companion</p>
+        <div className="text-lg text-gray-700">
+          Press the microphone and say:
+          <div className="mt-4 space-y-2">
+            <div>"Tell me about my medicines"</div>
+            <div>"Check my health"</div>
+            <div>"Tell me a story"</div>
+            <div>"Emergency" for help</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderHealth = () => (
+    <div className="space-y-6">
+      <div className="bg-green-50 p-6 rounded-2xl">
+        <h3 className="text-2xl font-bold text-green-800 mb-4 flex items-center">
+          <Heart className="mr-2" /> Your Health Today
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-white p-4 rounded-xl">
+            <h4 className="text-lg font-semibold text-gray-800">Blood Pressure</h4>
+            <p className="text-2xl text-green-600">{vitals.bp}</p>
+          </div>
+          <div className="bg-white p-4 rounded-xl">
+            <h4 className="text-lg font-semibold text-gray-800">Blood Sugar</h4>
+            <p className="text-2xl text-green-600">{vitals.sugar} mg/dL</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-blue-50 p-6 rounded-2xl">
+        <h3 className="text-2xl font-bold text-blue-800 mb-4 flex items-center">
+          <Pill className="mr-2" /> Today's Medicines
+        </h3>
+        <div className="space-y-3">
+          {medications.map((med, index) => (
+            <div key={index} className={`p-4 rounded-xl flex items-center justify-between ${
+              med.taken ? 'bg-green-100 border-green-300' : 'bg-yellow-100 border-yellow-300'
+            } border-2`}>
+              <div>
+                <h4 className="text-lg font-semibold">{med.name}</h4>
+                <p className="text-gray-600">{med.time}</p>
+              </div>
+              <div className="flex items-center space-x-2">
+                {med.taken ? (
+                  <span className="text-green-600 font-semibold">✓ Taken</span>
+                ) : (
+                  <button
+                    onClick={() => markMedicationTaken(index)}
+                    className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600"
+                  >
+                    Mark as Taken
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderCompanion = () => (
+    <div className="space-y-6">
+      <div className="bg-purple-50 p-6 rounded-2xl">
+        <h3 className="text-2xl font-bold text-purple-800 mb-4 flex items-center">
+          <Users className="mr-2" /> Your Daily Companion
+        </h3>
+        <div className="space-y-4">
+          <button 
+            onClick={() => speak('Let me tell you about the clever fox who outsmarted the proud lion...')}
+            className="w-full bg-purple-500 text-white p-4 rounded-xl text-lg hover:bg-purple-600"
+          >
+            📖 Tell me a story
+          </button>
+          <button 
+            onClick={() => speak('Let us exercise our memory. I will say some words: Mango, Temple, Bicycle. Can you repeat them?')}
+            className="w-full bg-purple-500 text-white p-4 rounded-xl text-lg hover:bg-purple-600"
+          >
+            🧠 Memory Game
+          </button>
+          <button 
+            onClick={() => speak('How are you feeling today? Remember, I am always here to listen to you.')}
+            className="w-full bg-purple-500 text-white p-4 rounded-xl text-lg hover:bg-purple-600"
+          >
+            💭 Daily Chat
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderEmergency = () => (
+    <div className="space-y-6">
+      <div className="bg-red-50 p-6 rounded-2xl border-2 border-red-300">
+        <h3 className="text-2xl font-bold text-red-800 mb-4 flex items-center">
+          <AlertTriangle className="mr-2" /> Emergency Mode
+        </h3>
+        <div className="space-y-4">
+          <div className="bg-white p-4 rounded-xl">
+            <p className="text-lg text-gray-800">🚨 Emergency services contacted</p>
+            <p className="text-lg text-gray-800">👨‍👩‍👧‍👦 Family members notified</p>
+            <p className="text-lg text-gray-800">🏥 Nearby caregivers alerted</p>
+          </div>
+          <div className="bg-green-100 p-4 rounded-xl">
+            <p className="text-lg text-green-800 font-semibold">Help is on the way. Stay calm.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderFamily = () => (
+    <div className="space-y-6">
+      <div className="bg-yellow-50 p-6 rounded-2xl">
+        <h3 className="text-2xl font-bold text-yellow-800 mb-4 flex items-center">
+          <Phone className="mr-2" /> Family Connect
+        </h3>
+        <div className="space-y-4">
+          <button className="w-full bg-yellow-500 text-white p-4 rounded-xl text-lg hover:bg-yellow-600">
+            📞 Call Ravi (Son)
+          </button>
+          <button className="w-full bg-yellow-500 text-white p-4 rounded-xl text-lg hover:bg-yellow-600">
+            📞 Call Priya (Daughter)
+          </button>
+          <button className="w-full bg-yellow-500 text-white p-4 rounded-xl text-lg hover:bg-yellow-600">
+            💌 Send Health Update to Family
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="max-w-4xl mx-auto p-6 bg-gray-50 min-h-screen">
+      {/* Header */}
+      <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+        <div className="flex items-center justify-between">
+          <h1 className="text-3xl font-bold text-gray-800">SwasthSathi</h1>
+          <div className="flex space-x-4">
+            <button
+              onClick={() => setCurrentView('home')}
+              className={`px-4 py-2 rounded-lg ${currentView === 'home' ? 'bg-blue-500 text-white' : 'bg-gray-200'}`}
+            >
+              Home
+            </button>
+            <button
+              onClick={() => setCurrentView('health')}
+              className={`px-4 py-2 rounded-lg ${currentView === 'health' ? 'bg-blue-500 text-white' : 'bg-gray-200'}`}
+            >
+              Health
+            </button>
+            <button
+              onClick={() => setCurrentView('companion')}
+              className={`px-4 py-2 rounded-lg ${currentView === 'companion' ? 'bg-blue-500 text-white' : 'bg-gray-200'}`}
+            >
+              Companion
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Voice Interface */}
+      <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
+        <div className="flex flex-col items-center space-y-4">
+          <button
+            onClick={isListening ? stopListening : startListening}
+            className={`w-24 h-24 rounded-full flex items-center justify-center text-white text-2xl transition-all duration-300 ${
+              isListening 
+                ? 'bg-red-500 hover:bg-red-600 animate-pulse' 
+                : 'bg-blue-500 hover:bg-blue-600'
+            }`}
+          >
+            {isListening ? <MicOff /> : <Mic />}
+          </button>
+          <div className="text-center">
+            <p className="text-xl font-semibold text-gray-800">
+              {isListening ? 'Listening... Please speak' : 'Press to talk'}
+            </p>
+            {currentMessage && (
+              <p className="text-lg text-blue-600 mt-2">"{currentMessage}"</p>
+            )}
+          </div>
+          
+          <button
+            onClick={handleEmergency}
+            className="bg-red-600 text-white px-8 py-3 rounded-xl text-xl font-bold hover:bg-red-700"
+          >
+            🚨 EMERGENCY
+          </button>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="bg-white rounded-2xl shadow-lg p-6">
+        {currentView === 'home' && renderHome()}
+        {currentView === 'health' && renderHealth()}
+        {currentView === 'companion' && renderCompanion()}
+        {currentView === 'emergency' && renderEmergency()}
+        {currentView === 'family' && renderFamily()}
+      </div>
+
+      {/* Conversation History */}
+      {conversation.length > 0 && (
+        <div className="bg-white rounded-2xl shadow-lg p-6 mt-6">
+          <h3 className="text-xl font-bold text-gray-800 mb-4">Recent Conversation</h3>
+          <div className="space-y-4 max-h-60 overflow-y-auto">
+            {conversation.slice(-3).map((entry, index) => (
+              <div key={index} className="bg-gray-50 p-4 rounded-xl">
+                <p className="text-sm text-gray-600">{entry.timestamp}</p>
+                <p className="text-blue-600 font-semibold">You: {entry.user}</p>
+                <p className="text-gray-800">Assistant: {entry.assistant}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ElderlyAssistant;
